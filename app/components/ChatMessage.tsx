@@ -27,7 +27,7 @@ export default function ChatMessage({ message, isStreaming }: ChatMessageProps) 
       <div
         className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
           isUser
-            ? 'bg-blue-100 text-blue-600'
+            ? 'bg-slate-200 text-slate-700'
             : 'bg-slate-100 text-slate-600'
         }`}
       >
@@ -38,7 +38,7 @@ export default function ChatMessage({ message, isStreaming }: ChatMessageProps) 
       <div
         className={`max-w-[85%] rounded-2xl px-4 py-3 ${
           isUser
-            ? 'bg-blue-600 text-white rounded-br-none'
+            ? 'bg-slate-700 text-white rounded-br-none'
             : 'bg-gray-100 text-gray-800 rounded-bl-none'
         }`}
       >
