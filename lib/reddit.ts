@@ -1,136 +1,104 @@
-import { NewsSummary, PortfolioData } from '@/app/types/ai';
+import { tool } from 'ai';
+import { z } from 'zod';
 
-// Reddit API endpoint for searching posts
-const REDDIT_SEARCH_URL = 'https://www.reddit.com/search.json';
-
-// Subreddits to search for investment discussions
-const INVESTMENT_SUBREDDITS = [
-  'wallstreetbets',
-  'investing',
-  'stocks',
-  'StockMarket',
-  'securityanalysis',
-];
-
-interface RedditApiPost {
-  data: {
-    title: string;
-    subreddit: string;
-    score: number;
-    url: string;
-    created_utc: number;
-    selftext?: string;
-    num_comments: number;
-  };
-}
-
-interface RedditApiResponse {
-  data: {
-    children: RedditApiPost[];
-  };
+interface RedditPost {
+  title: string;
+  subreddit: string;
+  score: number;
+  url: string;
+  created_utc: number;
+  selftext?: string;
 }
 
 /**
- * Fetch Reddit posts related to a stock symbol from the last 24 hours
+ * Search Reddit for posts related to a search term from the last 24 hours
  */
-async function fetchRedditPostsForSymbol(symbol: string): Promise<NewsSummary['posts']> {
-  const posts: NewsSummary['posts'] = [];
+export async function searchReddit(searchTerm: string): Promise<{
+  searchTerm: string;
+  posts: RedditPost[];
+  error?: string;
+}> {
   const oneDayAgo = Math.floor(Date.now() / 1000) - 24 * 60 * 60;
 
-  // Search for posts mentioning the symbol
-  const query = `${symbol} stock OR ${symbol} investment`;
-  const encodedQuery = encodeURIComponent(query);
+  try {
+    const query = `${searchTerm} stock OR ${searchTerm} investing OR ${searchTerm} market`;
+    const encodedQuery = encodeURIComponent(query);
+    const url = `https://www.reddit.com/search.json?q=${encodedQuery}&sort=hot&limit=10&t=day`;
 
-  for (const subreddit of INVESTMENT_SUBREDDITS) {
-    try {
-      const url = `${REDDIT_SEARCH_URL}?q=${encodedQuery}&sort=hot&limit=5&t=day&restrict_sr=0`;
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'PortfolioDashboard/1.0' },
+    });
 
-      const response = await fetch(url, {
-        headers: {
-          'User-Agent': 'PortfolioDashboard/1.0',
-        },
-      });
-
-      if (!response.ok) {
-        console.warn(`Reddit API error for ${symbol} in ${subreddit}: ${response.status}`);
-        continue;
-      }
-
-      const data: RedditApiResponse = await response.json();
-
-      const relevantPosts = data.data.children
-        .filter((post) => post.data.created_utc >= oneDayAgo)
-        .filter((post) => post.data.score > 5) // Filter low engagement posts
-        .map((post) => ({
-          title: post.data.title,
-          subreddit: post.data.subreddit,
-          score: post.data.score,
-          url: post.data.url,
-          created_utc: post.data.created_utc,
-          selftext: post.data.selftext?.slice(0, 500), // Limit text length
-        }));
-
-      posts.push(...relevantPosts);
-    } catch (error) {
-      console.warn(`Failed to fetch Reddit posts for ${symbol} from ${subreddit}:`, error);
+    if (!response.ok) {
+      return {
+        searchTerm,
+        posts: [],
+        error: `Reddit API error: ${response.status}`,
+      };
     }
+
+    const data = await response.json();
+
+    const posts: RedditPost[] = data.data.children
+      .filter((post: any) => post.data.created_utc >= oneDayAgo)
+      .filter((post: any) => post.data.score > 3)
+      .map((post: any): RedditPost => ({
+        title: post.data.title,
+        subreddit: post.data.subreddit,
+        score: post.data.score,
+        url: post.data.url,
+        created_utc: post.data.created_utc,
+        selftext: post.data.selftext?.slice(0, 500),
+      }));
+
+    // Remove duplicates by URL
+    const uniquePosts = Array.from(
+      new Map(posts.map((p) => [p.url, p])).values()
+    );
+
+    return {
+      searchTerm,
+      posts: uniquePosts.sort((a: any, b: any) => b.score - a.score).slice(0, 8),
+    };
+  } catch (error) {
+    return {
+      searchTerm,
+      posts: [],
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
   }
-
-  // Remove duplicates and sort by score
-  const uniquePosts = Array.from(
-    new Map(posts.map((p) => [p.url, p])).values()
-  );
-
-  return uniquePosts.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 
 /**
- * Aggregate news from Reddit for all holdings in the portfolio
+ * AI Tool: Search Reddit for market discussions
  */
-export async function aggregateNewsFromReddit(
-  portfolio: PortfolioData
-): Promise<NewsSummary[]> {
-  const symbols = portfolio.holdings.map((h) => h.symbol);
-  const summaries: NewsSummary[] = [];
+export const searchRedditTool = tool({
+  description: `Search Reddit for investment discussions about a specific topic from the last 24 hours.
 
-  // Fetch posts for each symbol in parallel
-  const results = await Promise.allSettled(
-    symbols.map(async (symbol) => {
-      const posts = await fetchRedditPostsForSymbol(symbol);
-      return { symbol, posts };
-    })
-  );
+This tool searches r/wallstreetbets, r/investing, r/stocks, r/StockMarket, and r/securityanalysis.
 
-  for (const result of results) {
-    if (result.status === 'fulfilled') {
-      summaries.push(result.value);
-    } else {
-      console.warn('Failed to fetch news:', result.reason);
-    }
-  }
+Use this to gather:
+- Market sentiment about specific stocks or sectors
+- Recent news and earnings discussions
+- Investor opinions and analysis
+- Trending investment themes
 
-  return summaries;
-}
-
-/**
- * Format Reddit posts into a readable summary for the LLM
- */
-export function formatRedditPostsForLLM(summaries: NewsSummary[]): string {
-  if (summaries.every((s) => s.posts.length === 0)) {
-    return 'No significant Reddit discussions found for the holdings in the last 24 hours.';
-  }
-
-  return summaries
-    .filter((s) => s.posts.length > 0)
-    .map((summary) => {
-      const postsText = summary.posts
-        .map(
-          (post) =>
-            `- "${post.title}" (r/${post.subreddit}, ${post.score} upvotes)`
-        )
-        .join('\n');
-
-      return `## ${summary.symbol}\n${postsText}`;
-    })
-    .join('\n\n');
-}
+The search returns up to 8 relevant posts sorted by engagement (upvotes).`,
+  inputSchema: z.object({
+    searchTerm: z.string().describe('The search term to look for (e.g., "AAPL", "tech stocks", "renewable energy", "crypto", "ETF", "dividend")'),
+  }),
+  execute: async ({ searchTerm }) => {
+    const result = await searchReddit(searchTerm);
+    return {
+      searchTerm: result.searchTerm,
+      postsFound: result.posts.length,
+      posts: result.posts.map(p => ({
+        title: p.title,
+        subreddit: p.subreddit,
+        score: p.score,
+        summary: p.selftext?.slice(0, 200),
+      })),
+      error: result.error,
+    };
+  },
+});

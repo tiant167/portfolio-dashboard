@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
-import { X, Send, Loader2 } from 'lucide-react';
+import { X, Send, Loader2, Sparkles, Bot } from 'lucide-react';
 import ChatMessage from './ChatMessage';
 import { PortfolioData } from '@/app/types/ai';
 
@@ -59,10 +59,9 @@ export default function AIAnalysisDrawer({
     }
   }, [isOpen, hasTriggeredAnalysis, messages.length, portfolio, sendMessage]);
 
-  // Reset when drawer closes
+  // Reset input when drawer closes
   useEffect(() => {
     if (!isOpen) {
-      setHasTriggeredAnalysis(false);
       setInput('');
     }
   }, [isOpen]);
@@ -112,7 +111,7 @@ export default function AIAnalysisDrawer({
         aria-label="AI Portfolio Analysis"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-purple-600 to-blue-600">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
               <svg
@@ -149,14 +148,6 @@ export default function AIAnalysisDrawer({
 
         {/* Messages Container */}
         <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-gray-50 dark:bg-gray-950">
-          {messages.length === 0 && status === 'submitted' && (
-            <div className="flex flex-col items-center justify-center h-full text-gray-500">
-              <Loader2 size={48} className="animate-spin mb-4 text-purple-600" />
-              <p className="text-lg font-medium">Analyzing your portfolio...</p>
-              <p className="text-sm">Fetching market insights from Reddit</p>
-            </div>
-          )}
-
           {error && (
             <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
               <p className="font-medium">An error occurred</p>
@@ -176,6 +167,25 @@ export default function AIAnalysisDrawer({
             />
           ))}
 
+          {/* Initial thinking state - show AI is preparing response */}
+          {messages.length === 0 && status === 'submitted' && (
+            <div className="flex gap-3 flex-row">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 text-slate-600">
+                <Bot size={16} />
+              </div>
+              <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-gray-100 text-gray-800 rounded-bl-none">
+                <div className="flex items-center gap-2 mb-2 text-slate-600">
+                  <Sparkles size={14} className="animate-pulse" />
+                  <span className="text-xs font-medium">Analyzing market data...</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Fetching Reddit discussions and preparing insights</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div ref={messagesEndRef} />
         </div>
 
@@ -194,7 +204,7 @@ export default function AIAnalysisDrawer({
             <button
               type="submit"
               disabled={isLoading || !input.trim()}
-              className="px-4 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium hover:shadow-lg hover:shadow-purple-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+              className="px-4 py-3 rounded-xl bg-slate-800 text-white font-medium hover:shadow-lg hover:bg-slate-900 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
             >
               {isLoading ? (
                 <Loader2 size={20} className="animate-spin" />
