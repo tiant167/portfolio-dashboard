@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import TotalValue from './components/TotalValue';
 import PortfolioPieChart from './components/PortfolioPieChart';
 import HoldingsTable from './components/HoldingsTable';
+import AIAnalysisButton from './components/AIAnalysisButton';
+import AIAnalysisDrawer from './components/AIAnalysisDrawer';
 
 interface Holding {
   symbol: string;
@@ -24,6 +26,7 @@ export default function Home() {
   const [portfolioData, setPortfolioData] = useState<PortfolioData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -200,6 +203,16 @@ export default function Home() {
           />
         </div>
       </div>
+
+      {/* AI Analysis Button */}
+      <AIAnalysisButton onClick={() => setIsDrawerOpen(true)} />
+
+      {/* AI Analysis Drawer */}
+      <AIAnalysisDrawer
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        portfolio={portfolioData}
+      />
     </div>
   );
 }
