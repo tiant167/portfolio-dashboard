@@ -5,7 +5,7 @@ A modern, real-time investment portfolio tracking dashboard built with Next.js. 
 ## 🎯 Features
 
 - **Real-Time Price Updates**: Fetch current stock prices from Finnhub API
-- **AI-Powered Portfolio Analysis**: Get intelligent investment insights powered by Google Gemini, with real-time Reddit sentiment analysis
+- **AI-Powered Portfolio Analysis**: Get intelligent investment insights powered by Google Gemini, with recent Finnhub market news
 - **Portfolio Allocation Chart**: Visual pie chart showing asset distribution by category
 - **Holdings Table**: Detailed breakdown of all holdings with current prices and values
 - **Category Breakdown**: View portfolio value by category (Stocks, Bonds, Cash)
@@ -74,7 +74,7 @@ portfolio-dashboard/
 ├── app/
 │   ├── api/
 │   │   └── analysis/
-│   │       └── route.ts           # AI analysis API endpoint (Gemini + Reddit)
+│   │       └── route.ts           # AI analysis API endpoint (Gemini + Finnhub market news)
 │   ├── components/
 │   │   ├── AIAnalysisButton.tsx   # AI analysis trigger button
 │   │   ├── AIAnalysisDrawer.tsx   # AI analysis chat drawer
@@ -90,7 +90,7 @@ portfolio-dashboard/
 │   └── page.tsx                   # Main dashboard page
 ├── lib/
 │   ├── edge-config.ts             # Vercel Edge Config helper
-│   └── reddit.ts                  # Reddit API integration for market sentiment
+│   └── market-news.ts             # Finnhub market news integration for AI analysis
 ├── pages/
 │   └── api/
 │       └── portfolio.ts           # API endpoint for portfolio data
@@ -180,7 +180,7 @@ Returns current portfolio data with real-time prices.
 - **TypeScript** - Type safety
 - **Tailwind CSS 4** - Styling (CSS-based configuration)
 - **Recharts** - Data visualization
-- **Finnhub API** - Real-time stock prices
+- **Finnhub API** - Real-time stock prices and recent market news
 - **AI SDK** (`ai`, `@ai-sdk/google`, `@ai-sdk/react`) - AI portfolio analysis with Google Gemini
 - **Zod** - Schema validation for AI tools
 - **react-markdown** - Markdown rendering in chat
@@ -203,8 +203,9 @@ Do not commit API keys to source control.
 
 ## 📊 Data Sources
 
-Stock prices are fetched from the [Finnhub API](https://finnhub.io/). Key points:
+Stock prices and AI analysis news are fetched from the [Finnhub API](https://finnhub.io/). Key points:
 - Real-time and delayed quotes are available via the `/quote` endpoint
+- Company and general market news are used by the AI analysis flow
 - Free tier available for personal use; rate limits apply (see Finnhub pricing and docs)
 
 For production use with higher volume, consider a paid plan or add server-side caching (Redis / Upstash) to avoid hitting rate limits.
@@ -213,15 +214,15 @@ For production use with higher volume, consider a paid plan or add server-side c
 
 The dashboard includes an AI-powered analysis feature that provides intelligent investment insights:
 
-- **Powered by Google Gemini**: Uses the latest Gemini 2.5 Flash model for analysis
-- **Real-time Reddit Insights**: Searches r/wallstreetbets, r/investing, r/stocks, and other communities for market sentiment
-- **Automatic Research**: When you open the AI drawer, it automatically searches for relevant discussions about your holdings
+- **Powered by Google Gemini**: Uses the configured Gemini model for analysis
+- **Recent Market News**: Searches Finnhub company news for holdings and general market news for broader context
+- **Automatic Research**: When you open the AI drawer, it automatically searches for relevant news about your holdings
 - **Follow-up Conversations**: Ask follow-up questions about your portfolio after the initial analysis
 
 To use this feature:
 1. Set up your `GOOGLE_GENERATIVE_AI_API_KEY` environment variable
 2. Click the AI Analysis button in the bottom-right corner
-3. The AI will analyze your portfolio and provide insights based on recent Reddit discussions
+3. The AI will analyze your portfolio and provide insights based on recent market news
 
 ## 🌐 Deployment
 

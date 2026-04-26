@@ -1,7 +1,7 @@
-import { convertToModelMessages, streamText, stepCountIs, tool, UIMessage } from 'ai';
+import { convertToModelMessages, streamText, stepCountIs, UIMessage } from 'ai';
 import { google } from '@ai-sdk/google';
-import { z } from 'zod';
 import { PortfolioData } from '@/app/types/ai';
+import { searchMarketNewsTool } from '@/lib/market-news';
 
 export const maxDuration = 60;
 
@@ -9,75 +9,6 @@ interface AnalysisRequest {
   messages: UIMessage[];
   portfolio: PortfolioData;
 }
-
-// Reddit search tool
-const searchRedditTool = tool({
-  description: `Search Reddit for investment discussions about a specific topic from the last 24 hours.
-
-This tool searches r/wallstreetbets, r/investing, r/stocks, r/StockMarket, and r/securityanalysis.
-
-Use this to gather:
-- Market sentiment about specific stocks or sectors
-- Recent news and earnings discussions
-- Investor opinions and analysis
-- Trending investment themes
-
-The search returns up to 8 relevant posts sorted by engagement.`,
-  inputSchema: z.object({
-    searchTerm: z.string().describe('The search term to look for (e.g., "AAPL", "tech stocks", "renewable energy", "crypto", "ETF", "dividend")'),
-  }),
-  execute: async ({ searchTerm }) => {
-    const oneDayAgo = Math.floor(Date.now() / 1000) - 24 * 60 * 60;
-
-    try {
-      const query = `${searchTerm} stock OR ${searchTerm} investing OR ${searchTerm} market`;
-      const encodedQuery = encodeURIComponent(query);
-      const url = `https://www.reddit.com/search.json?q=${encodedQuery}&sort=hot&limit=10&t=day`;
-
-      const response = await fetch(url, {
-        headers: { 'User-Agent': 'PortfolioDashboard/1.0' },
-      });
-
-      if (!response.ok) {
-        return {
-          searchTerm,
-          postsFound: 0,
-          posts: [],
-          error: `Reddit API error: ${response.status}`,
-        };
-      }
-
-      const data = await response.json();
-
-      const posts = data.data.children
-        .filter((post: any) => post.data.created_utc >= oneDayAgo)
-        .filter((post: any) => post.data.score > 3)
-        .map((post: any) => ({
-          title: post.data.title,
-          subreddit: post.data.subreddit,
-          score: post.data.score,
-          url: post.data.url,
-          created_utc: post.data.created_utc,
-          summary: post.data.selftext?.slice(0, 200),
-        }));
-
-      const uniquePosts = Array.from(new Map(posts.map((p: any) => [p.url, p])).values());
-
-      return {
-        searchTerm,
-        postsFound: uniquePosts.length,
-        posts: uniquePosts.sort((a: any, b: any) => b.score - a.score).slice(0, 8),
-      };
-    } catch (error) {
-      return {
-        searchTerm,
-        postsFound: 0,
-        posts: [],
-        error: error instanceof Error ? error.message : 'Unknown error',
-      };
-    }
-  },
-});
 
 export async function POST(req: Request) {
   try {
@@ -105,7 +36,7 @@ Portfolio Summary:
 Respond naturally to the user's follow-up questions. If they ask about market news or specific holdings, you can reference your previous research.`;
 
       const result = streamText({
-        model: google('gemini-2.5-flash'),
+        model: google('gemini-3.1-pro-preview'),
         system: systemPrompt,
         messages: await convertToModelMessages(messages),
         temperature: 0.7,
@@ -118,11 +49,11 @@ Respond naturally to the user's follow-up questions. If they ask about market ne
     }
 
     // Initial analysis - AI uses tools to gather data
-    const systemPrompt = `You are a senior investment advisor. You have access to a Reddit search tool to gather market intelligence.
+    const systemPrompt = `You are a senior investment advisor. You have access to a market news tool powered by Finnhub to gather recent financial news and market intelligence.
 
 ## Your Task
 
-Analyze the user's portfolio and provide investment insights based on recent market discussions.
+Analyze the user's portfolio and provide investment insights based on recent financial news and market developments.
 
 ## How to Use the Tools
 
@@ -134,10 +65,10 @@ Analyze the user's portfolio and provide investment insights based on recent mar
    - Asset types
    - Market trends relevant to the portfolio
 
-3. **Call searchRedditTool** - Search for 3-5 different terms that cover the portfolio's key exposures. You can call this tool multiple times in sequence.
+3. **Call searchMarketNews** - Search for 3-5 different terms that cover the portfolio's key exposures. Prefer significant ticker symbols first, then sector themes or "general" for macro context. You can call this tool multiple times in sequence.
 
-4. **Synthesize findings** - Combine the Reddit discussions with your understanding of the portfolio to provide:
-   - Current market sentiment
+4. **Synthesize findings** - Combine the retrieved market news with your understanding of the portfolio to provide:
+   - Current market context
    - Relevant news and developments
    - Strategic insights
    - Actionable recommendations
@@ -162,7 +93,7 @@ Be thoughtful, conservative, and specific to this portfolio. Avoid generic advic
       .join('\n');
 
     const result = streamText({
-      model: google('gemini-2.5-flash'),
+      model: google('gemini-3.1-pro-preview'),
       system: systemPrompt,
       messages: await convertToModelMessages([
         {
@@ -181,13 +112,13 @@ ${holdingsInfo}
 ## Asset Allocation by Category
 ${categoriesInfo}
 
-Please analyze this portfolio and provide market insights based on recent Reddit discussions. Search for relevant terms that would help understand market sentiment around my investments.`,
+Please analyze this portfolio and provide market insights based on recent financial news and market developments. Search for relevant tickers, sector themes, and general market context that would help understand current conditions around my investments.`,
             },
           ],
         },
       ]),
       tools: {
-        searchReddit: searchRedditTool,
+        searchMarketNews: searchMarketNewsTool,
       },
       stopWhen: stepCountIs(8),
       temperature: 0.7,

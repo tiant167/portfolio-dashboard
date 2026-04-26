@@ -15,11 +15,15 @@ interface HoldingsTableProps {
   cashValue: number;
 }
 
+interface HoldingRow extends Holding {
+  isCash: boolean;
+}
+
 export default function HoldingsTable({ holdings, totalValue, cashValue }: HoldingsTableProps) {
   // combine holdings with a cash row and sort by value descending
-  const rows = [
+  const rows: HoldingRow[] = [
     ...holdings.map((h) => ({ ...h, isCash: false })),
-    { symbol: 'CASH', shares: 0, category: 'Cash', currentPrice: 1, value: cashValue, isCash: true } as any,
+    { symbol: 'CASH', shares: 0, category: 'Cash', currentPrice: 1, value: cashValue, isCash: true },
   ].sort((a, b) => b.value - a.value);
 
   const showTarget = rows.some((r) => typeof r.targetPercentage === 'number');

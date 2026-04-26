@@ -14,18 +14,18 @@ export interface PortfolioData {
   categoriesConfig: { [category: string]: string };
 }
 
-export interface RedditPost {
+export interface MarketNewsArticle {
   title: string;
-  subreddit: string;
-  score: number;
+  source: string;
   url: string;
-  created_utc: number;
-  selftext?: string;
+  summary: string;
+  datetime: number;
+  symbol?: string;
 }
 
 export interface NewsSummary {
   symbol: string;
-  posts: RedditPost[];
+  articles: MarketNewsArticle[];
 }
 
 export interface AnalysisRequest {

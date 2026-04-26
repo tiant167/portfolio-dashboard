@@ -20,8 +20,8 @@ export default function AIAnalysisDrawer({
 }: AIAnalysisDrawerProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const hasTriggeredAnalysisRef = useRef(false);
   const [input, setInput] = useState('');
-  const [hasTriggeredAnalysis, setHasTriggeredAnalysis] = useState(false);
 
   const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({
@@ -45,8 +45,8 @@ export default function AIAnalysisDrawer({
 
   // Trigger initial analysis when drawer opens
   useEffect(() => {
-    if (isOpen && !hasTriggeredAnalysis && messages.length === 0) {
-      setHasTriggeredAnalysis(true);
+    if (isOpen && !hasTriggeredAnalysisRef.current && messages.length === 0) {
+      hasTriggeredAnalysisRef.current = true;
       // Send initial message with portfolio data
       sendMessage(
         { text: 'Please analyze my portfolio.' },
@@ -57,14 +57,12 @@ export default function AIAnalysisDrawer({
         }
       );
     }
-  }, [isOpen, hasTriggeredAnalysis, messages.length, portfolio, sendMessage]);
+  }, [isOpen, messages.length, portfolio, sendMessage]);
 
-  // Reset input when drawer closes
-  useEffect(() => {
-    if (!isOpen) {
-      setInput('');
-    }
-  }, [isOpen]);
+  const handleClose = () => {
+    setInput('');
+    onClose();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +82,7 @@ export default function AIAnalysisDrawer({
   // Handle backdrop click
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
-      onClose();
+      handleClose();
     }
   };
 
@@ -133,12 +131,12 @@ export default function AIAnalysisDrawer({
                 AI Portfolio Analysis
               </h2>
               <p className="text-sm text-white/80">
-                Powered by Gemini + Reddit Insights
+                Powered by Gemini + Market News
               </p>
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="p-2 rounded-full hover:bg-white/20 transition-colors"
             aria-label="Close drawer"
           >
@@ -180,7 +178,7 @@ export default function AIAnalysisDrawer({
                 </div>
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <Loader2 size={14} className="animate-spin" />
-                  <span>Fetching Reddit discussions and preparing insights</span>
+                  <span>Fetching recent market news and preparing insights</span>
                 </div>
               </div>
             </div>
@@ -214,7 +212,7 @@ export default function AIAnalysisDrawer({
             </button>
           </form>
           <p className="text-xs text-gray-500 mt-2 text-center">
-            Analysis based on Reddit discussions from the last 24 hours
+            Analysis based on recent market news
           </p>
         </div>
       </div>
