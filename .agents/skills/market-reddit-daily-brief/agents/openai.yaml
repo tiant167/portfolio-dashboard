@@ -1,0 +1,7 @@
+interface:
+  display_name: "Market Reddit Brief"
+  short_description: "Daily Reddit market research"
+  default_prompt: "Use $market-reddit-daily-brief to collect today's public stock-market discussion signals, create a dated folder with raw notes, two investor memos, and a final report."
+
+policy:
+  allow_implicit_invocation: true
